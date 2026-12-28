@@ -7,6 +7,8 @@
 @property --bg { syntax: '<color>'; inherits: true; initial-value: #070503; }
 
 :root { transition: --accent .7s ease, --bg .7s ease; --accent: 255 170 64; --bg: #070503; --surface: 22 15 8; --glow: 110 60 10; color-scheme: dark; }
+:root, :root[data-theme='neon'] { --accent2: 40 228 240; --accent3: 250 236 20; }
+:root[data-theme='neon'] { --accent: 255 62 88; --bg: #020103; --surface: 22 4 10; --glow: 110 8 32; }
 :root[data-theme='cyan'] { --accent: 94 220 255; --bg: #040a12; --surface: 8 20 35; --glow: 18 70 105; }
 
 body {
@@ -65,6 +67,45 @@ body::before {
   .composer { @apply transition-colors duration-500 flex items-center gap-2 rounded-lg border border-accent/30 bg-black/50 p-2 focus-within:border-accent/80; }
   .composer input { @apply min-w-0 flex-1 bg-transparent px-2 text-base text-white placeholder:text-slate-500 focus:outline-none; }
 }
+
+/* ---------- Neon HUD look ---------- */
+[data-theme='neon'] body, [data-theme='neon'] .muted { font-family: 'Roboto Mono', ui-monospace, monospace; }
+[data-theme='neon'] .display, [data-theme='neon'] .panel h2, [data-theme='neon'] .readouts dd, [data-theme='neon'] .btn { font-family: 'Rajdhani', sans-serif; font-weight: 700; }
+[data-theme='neon'] body::before { background-image: linear-gradient(rgb(var(--accent) / .35) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--accent) / .35) 1px, transparent 1px); background-size: 9px 1px, 1px 9px; background-repeat: repeat; background-image: radial-gradient(rgb(var(--accent) / .3) 1px, transparent 1.5px); background-size: 40px 40px; }
+[data-theme='neon'] :is(.field, .tile, .msg, .chip, .composer) { border-radius: 0; }
+[data-theme='neon'] .panel { border-color: rgb(var(--accent) / .55); clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
+[data-theme='neon'] .panel h2 { color: rgb(var(--accent2)); border: 1px solid rgb(var(--accent2)); padding: .1rem 1.25rem .1rem .6rem; font-size: .85rem; letter-spacing: .14em; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+[data-theme='neon'] .btn { border-radius: 0; text-transform: uppercase; letter-spacing: .03em; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%); }
+[data-theme='neon'] .btn:hover { background: rgb(var(--accent) / .25); }
+[data-theme='neon'] .btn-primary, [data-theme='neon'] .btn-primary:hover { background: rgb(var(--accent3)); border-color: rgb(var(--accent3)); color: #000; }
+[data-theme='neon'] .topbar { border-bottom: 2px solid rgb(var(--accent) / .5); }
+[data-theme='neon'] :is(.topbar h1, .stage + p) { color: rgb(var(--accent2)); text-shadow: 0 0 12px rgb(var(--accent2) / .8); }
+[data-theme='neon'] .readouts dd { color: rgb(var(--accent2)); font-size: 1.05rem; }
+[data-theme='neon'] .meter { height: 7px; background: rgb(var(--accent) / .18); }
+[data-theme='neon'] .meter i { background: repeating-linear-gradient(90deg, rgb(var(--accent)) 0 5px, transparent 5px 8px); }
+[data-theme='neon'] .msg-user { background: rgb(var(--accent2) / .1); border-right: 3px solid rgb(var(--accent2)); }
+[data-theme='neon'] .msg-assistant { border-left-width: 3px; }
+[data-theme='neon'] .msg-assistant::before { content: '► '; color: rgb(var(--accent)); }
+[data-theme='neon'] .composer { border-color: rgb(var(--accent) / .7); box-shadow: 0 0 22px rgb(var(--accent) / .2); }
+[data-theme='neon'] .composer::before { content: '>'; color: rgb(var(--accent2)); padding-left: .5rem; }
+
+/* ---------- Start-up screen ---------- */
+.boot { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: #000; color: #f4f4f5; font-family: 'Roboto Mono', ui-monospace, monospace; }
+.boot[open] { display: grid; place-items: safe center; animation: fade .5s ease both; }
+.boot-welcome { @apply relative flex flex-col items-center justify-center gap-3; width: min(88vw, 88dvh); aspect-ratio: 1; animation: fade 1s ease both; }
+.boot-welcome svg { position: absolute; inset: 0; fill: rgb(var(--accent2) / .7); animation: turn 40s linear infinite; }
+.boot-welcome strong { @apply max-w-full break-all px-2 text-2xl font-medium sm:text-4xl; background: rgb(255 62 88 / .25); text-shadow: 0 0 14px rgb(255 62 88); }
+.boot-welcome small { position: absolute; bottom: 14%; letter-spacing: .2em; color: rgb(var(--accent2)); }
+.boot-log { margin: auto; width: min(46rem, 100%); font-size: clamp(.75rem, 2.6vw, 1rem); line-height: 2.2; }
+.boot-line { color: #a1a1aa; animation: fade .3s ease both; }
+.boot-bar { @apply mt-6 px-2 text-center; background: #f4f4f5; color: #000; animation: fade .4s ease both; }
+.boot-tab { width: max-content; padding: .1rem 2.5rem .1rem .75rem; background: rgb(var(--accent3)); color: #000; font-weight: 700; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
+.boot-label { display: block; color: rgb(var(--accent2)); }
+.boot .field { border: 1px solid rgb(255 62 88 / .7); border-radius: 0; }
+.boot-help { display: inline-block; color: #a1a1aa; text-decoration: underline; font-size: .8em; }
+.boot-note { color: #71717a; font-size: .8em; }
+.boot-enter { color: rgb(var(--accent2)); text-shadow: 0 0 10px rgb(var(--accent2)); }
+@keyframes turn { to { rotate: 360deg; } }
 
 /* ---------- Reactor core ---------- */
 .stage { @apply flex shrink-0 items-center justify-center gap-3; --core: min(28rem, 46dvh, 82vw); }

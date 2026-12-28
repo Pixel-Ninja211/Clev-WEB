@@ -23,7 +23,7 @@ export default function SettingsDialog({ settings, onSave, onClose }: { settings
     <dialog ref={dialog} onClose={onClose} className="panel w-[min(30rem,92vw)] text-slate-200 backdrop:bg-black/70">
       <form onSubmit={save} className="space-y-3">
         <header><h2>Settings</h2></header>
-        {field('userName', 'What should CLEV call you?', false, 'sir')}
+        {field('userName', 'What should CLEV call you?', false, 'your name')}
         {field('geminiKey', 'Gemini API key', true)}
         <p className="muted"><a className="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Get a free key</a>. Keys are saved only in this browser.</p>
         {field('model', 'Gemini model')}

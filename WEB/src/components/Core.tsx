@@ -75,6 +75,7 @@ export default function Core({ state, onClick }: { state: CoreState; onClick: ()
       g.clearRect(0, 0, size, size);
       g.translate(R, R);
       g.rotate(spin);
+      if (document.documentElement.dataset.theme === 'neon') g.scale(0.9, 0.9); // room for the dotted orbit
       g.globalCompositeOperation = 'lighter';
 
       const arc = (radius: number, from: number, sweep: number, width: number, alpha: number) => {
@@ -115,6 +116,20 @@ export default function Core({ state, onClick }: { state: CoreState; onClick: ()
         }
       }
       for (const radius of [0.5, 0.64, 0.76, 0.86]) arc(radius, 0, TAU, 0.6, 0.14);
+
+      // Dotted orbit in the second neon colour
+      if (document.documentElement.dataset.theme === 'neon') {
+        const second = getComputedStyle(el).getPropertyValue('--accent2').trim().split(/\s+/).join(',');
+        g.fillStyle = `rgba(${second},.85)`;
+        for (let ring = 0; ring < 2; ring++) {
+          const count = 96 - ring * 10;
+          for (let i = 0; i < count; i++) {
+            const a = (i / count) * TAU - spin * (1.6 + ring * 0.5);
+            const radius = R * (1.035 + ring * 0.05);
+            g.fillRect(Math.cos(a) * radius, Math.sin(a) * radius, 1.8, 1.8);
+          }
+        }
+      }
 
       // Uneven spurs on one side, so the rotation is easy to see
       for (let i = 0; i < 22; i++) {
