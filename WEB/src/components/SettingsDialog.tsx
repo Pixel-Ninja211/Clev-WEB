@@ -33,6 +33,11 @@ export default function SettingsDialog({ settings, onSave, onClose }: { settings
           <input type="checkbox" checked={draft.speak} onChange={(e) => setDraft({ ...draft, speak: e.target.checked })} />
           Speak replies aloud
         </label>
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={draft.motion ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches}
+            onChange={(e) => setDraft({ ...draft, motion: e.target.checked })} />
+          Animations
+        </label>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn-primary">Save</button>

@@ -44,18 +44,22 @@ export default function Core({ state, onClick }: { state: CoreState; onClick: ()
     const el = canvas.current!;
     const g = el.getContext('2d')!;
     const { shards, dust } = build();
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
     let last = performance.now();
     let time = 0;
     let speed = 1;
+    let energy = 0;
+    let spin = 0;
 
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const mode = stateRef.current;
-      speed += (SPEED[mode] - speed) * Math.min(1, dt * 4);
+      const still = document.documentElement.dataset.motion === 'off';
+      speed += (SPEED[mode] - speed) * Math.min(1, dt * 2);
       time += still ? 0 : dt * speed;
+      // The whole orb turns once every 40 seconds, a little faster when busy.
+      spin += still ? 0 : dt * (TAU / 40) * (0.7 + speed * 0.3);
 
       const size = el.clientWidth;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -63,11 +67,14 @@ export default function Core({ state, onClick }: { state: CoreState; onClick: ()
       const R = size / 2;
       const rgb = getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).join(',');
       const ink = (a: number) => `rgba(${rgb},${a})`;
-      const talk = mode === 'speaking' || mode === 'listening' ? 0.5 + 0.5 * Math.abs(Math.sin(now / 130) * Math.sin(now / 310)) : 0;
+      const active = mode === 'speaking' || mode === 'listening';
+      energy += ((active ? 1 : 0) - energy) * Math.min(1, dt * 3); // ease in and out
+      const talk = still ? 0 : energy * (0.5 + 0.5 * Math.abs(Math.sin(now / 160) * Math.sin(now / 370)));
 
       g.setTransform(ratio, 0, 0, ratio, 0, 0);
       g.clearRect(0, 0, size, size);
       g.translate(R, R);
+      g.rotate(spin);
       g.globalCompositeOperation = 'lighter';
 
       const arc = (radius: number, from: number, sweep: number, width: number, alpha: number) => {
@@ -108,6 +115,19 @@ export default function Core({ state, onClick }: { state: CoreState; onClick: ()
         }
       }
       for (const radius of [0.5, 0.64, 0.76, 0.86]) arc(radius, 0, TAU, 0.6, 0.14);
+
+      // Uneven spurs on one side, so the rotation is easy to see
+      for (let i = 0; i < 22; i++) {
+        const a = -0.6 + i * 0.055;
+        const reach = 0.93 + 0.05 * Math.abs(Math.sin(i * 2.7));
+        g.beginPath();
+        g.moveTo(Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8);
+        g.lineTo(Math.cos(a) * R * reach, Math.sin(a) * R * reach);
+        g.lineWidth = i % 4 === 0 ? 2.4 : 1;
+        g.strokeStyle = ink(0.25 + 0.35 * Math.abs(Math.sin(i * 1.9)));
+        g.stroke();
+      }
+      arc(0.8, -0.6, 1.16, 2.5, 0.7);
 
       // Rotating sphere of dust
       g.fillStyle = ink(1);
