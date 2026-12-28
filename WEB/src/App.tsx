@@ -61,6 +61,9 @@ export default function App() {
   const [theme, setTheme] = useStored<'gold' | 'cyan'>('CLEV_THEME', () => 'gold');
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
+  const motion = settings.motion ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => { document.documentElement.dataset.motion = motion ? 'on' : 'off'; }, [motion]);
+
   const dataRef = useRef(data);
   dataRef.current = data;
   const messagesRef = useRef(messages);
@@ -173,7 +176,7 @@ export default function App() {
   }, [data.timers.length]);
 
   useEffect(() => {
-    log.current?.scrollTo({ top: messages.length || mic.interim ? log.current.scrollHeight : 0 });
+    log.current?.scrollTo({ top: messages.length || mic.interim ? log.current.scrollHeight : 0, behavior: motion ? 'smooth' : 'auto' });
   }, [messages, view, mic.interim]);
 
   const state: CoreState = speaker.speaking ? 'speaking' : busy ? 'thinking' : mic.listening ? 'listening' : 'idle';
@@ -240,7 +243,8 @@ export default function App() {
       </aside>
 
       <main className={`min-h-0 flex-col lg:flex ${view === 'chat' ? 'flex' : 'hidden'}`}>
-        <div className={`stage ${messages.length ? 'stage-small' : ''}`}>
+        <div className={`stage ${messages.length ? 'stage-small' : ''}`}
+          onTransitionEnd={() => messages.length && log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' })}>
           <dl className="readouts text-right">
             <Readout label="AI brain" value={settings.geminiKey ? 'Connected' : 'Basic mode'} level={settings.geminiKey ? 1 : 0.3} />
             <Readout label="Voice" value={!settings.speak ? 'Muted' : settings.elevenKey ? 'ElevenLabs' : 'Browser'} level={settings.speak ? 1 : 0} />

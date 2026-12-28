@@ -11,6 +11,7 @@ export interface Settings {
   elevenKey: string;
   voiceId: string;
   speak: boolean;
+  motion?: boolean;
   userName: string;
 }
 
