@@ -6,13 +6,29 @@ const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 interface Part { text?: string; thought?: boolean; functionCall?: { id?: string; name: string; args?: Record<string, any> }; [k: string]: unknown }
 interface Content { role: 'user' | 'model'; parts: any[] }
 
+const BACKUP_MODEL = 'gemini-3.5-flash-lite';
+const BUSY = [500, 503];
+
+/** Retries when Google is overloaded, then moves this turn to a lighter backup model. */
 async function post(settings: Settings, method: string, body: unknown, signal: AbortSignal) {
-  const res = await fetch(`${BASE}/${encodeURIComponent(settings.model)}:${method}`, {
-    method: 'POST',
-    signal,
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.geminiKey.trim() },
-    body: JSON.stringify(body),
-  });
+  const request = () =>
+    fetch(`${BASE}/${encodeURIComponent(settings.model)}:${method}`, {
+      method: 'POST',
+      signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.geminiKey.trim() },
+      body: JSON.stringify(body),
+    });
+
+  let res = await request();
+  if (BUSY.includes(res.status)) {
+    await new Promise((done) => setTimeout(done, 1500));
+    signal.throwIfAborted();
+    res = await request();
+  }
+  if (BUSY.includes(res.status) && settings.model !== BACKUP_MODEL) {
+    settings.model = BACKUP_MODEL; // callers pass a per-turn copy, so Settings are untouched
+    res = await request();
+  }
   if (!res.ok) {
     const detail = await res.json().then((d) => d.error?.message as string).catch(() => '');
     const hint =
@@ -45,7 +61,7 @@ export async function* sse(res: Response): AsyncGenerator<any> {
 
 /** Google Search runs as its own request so it never has to be mixed with function calling. */
 export async function searchWeb(settings: Settings, query: string, signal: AbortSignal, onSource: (title: string, url: string) => void): Promise<string> {
-  const res = await post(settings, 'generateContent', {
+  const res = await post({ ...settings }, 'generateContent', {
     contents: [{ role: 'user', parts: [{ text: query }] }],
     tools: [{ google_search: {} }],
   }, signal);
@@ -78,9 +94,10 @@ export async function converse(
     .map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }));
   while (contents[0]?.role === 'model') contents.shift();
 
+  const turn = { ...settings };
   let reply = '';
   for (let round = 0; round < 6; round++) {
-    const res = await post(settings, 'streamGenerateContent?alt=sse', {
+    const res = await post(turn, 'streamGenerateContent?alt=sse', {
       systemInstruction: { parts: [{ text: systemPrompt(settings, tools.get().memories) }] },
       contents,
       tools: [{ functionDeclarations: DECLARATIONS }],
