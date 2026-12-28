@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import Boot from './components/Boot';
 import Core, { CoreState } from './components/Core';
 import { LinkPanel, MemoryPanel, TaskPanel, TimerPanel, WeatherPanel } from './components/Panels';
 import SettingsDialog from './components/SettingsDialog';
@@ -10,6 +11,10 @@ import { useListener, useSpeaker } from './lib/voice';
 
 // Spelled out so Tailwind keeps these classes in the build.
 const BUBBLE = { user: 'msg msg-user', assistant: 'msg msg-assistant', notice: 'msg msg-notice' };
+
+const THEMES = ['neon', 'gold', 'cyan'] as const;
+
+const seenBoot = () => { try { return !!sessionStorage.getItem('CLEV_BOOTED'); } catch { return false; } };
 
 const SUGGESTIONS = ["What's the weather like?", 'Set a timer for 5 minutes', 'Add "review the build" to my tasks', 'Brief me on today'];
 
@@ -58,7 +63,11 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [view, setView] = useState<'chat' | 'panels'>('chat');
   const [now, setNow] = useState(Date.now());
-  const [theme, setTheme] = useStored<'gold' | 'cyan'>('CLEV_THEME', () => 'gold');
+  const [theme, setTheme] = useStored<(typeof THEMES)[number]>('CLEV_LOOK', () => 'neon');
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  const [firstRun] = useState(() => !load('CLEV_READY', false));
+  const [booting, setBooting] = useState(() => firstRun || !seenBoot());
+  const userName = settings.userName;
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
   const motion = settings.motion ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -202,7 +211,7 @@ export default function App() {
 
   const date = new Date(now);
   const hour = date.getHours();
-  const greeting = `Good ${hour < 5 ? 'evening' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${settings.userName || 'sir'}.`;
+  const greeting = `Good ${hour < 5 ? 'evening' : hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${userName || 'sir'}.`;
   const status = {
     idle: mic.handsFree ? 'Say “Jarvis…”' : 'Online · tap core to talk',
     listening: mic.handsFree ? 'Waiting for “Jarvis”' : 'Listening',
@@ -225,8 +234,8 @@ export default function App() {
         </div>
         <div className="flex justify-end gap-1 sm:gap-2">
           <button className="btn lg:hidden" onClick={() => setView(view === 'chat' ? 'panels' : 'chat')}>{view === 'chat' ? 'Panels' : 'Chat'}</button>
-          <button className="btn" onClick={() => setTheme(theme === 'gold' ? 'cyan' : 'gold')} title="Switch colour theme">
-            {theme === 'gold' ? 'Cyan' : 'Gold'}
+          <button className="btn" onClick={() => setTheme(nextTheme)} title="Switch colour theme">
+            <span className="capitalize">{nextTheme}</span>
           </button>
           <button className="btn" onClick={() => setShowSettings(true)}>Settings</button>
         </div>
@@ -297,6 +306,23 @@ export default function App() {
         <LinkPanel {...panelProps} />
         <MemoryPanel {...panelProps} />
       </aside>
+
+      {booting && (
+        <Boot settings={settings} firstRun={firstRun} animate={motion} onSave={(patch) => setSettings({ ...settings, ...patch })} onDone={() => {
+          try {
+            sessionStorage.setItem('CLEV_BOOTED', '1');
+            localStorage.setItem('CLEV_READY', 'true');
+          } catch { /* storage blocked */ }
+          setBooting(false);
+        }}
+          lines={[
+            `AI brain ......... ${settings.geminiKey ? 'connected' : 'basic mode (add a key in Settings)'}`,
+            `voice ............ ${settings.speak ? 'on' : 'muted'}`,
+            `tasks open ....... ${openTasks}`,
+            `timers running ... ${data.timers.length}`,
+            `memories loaded .. ${data.memories.length}`,
+          ]} />
+      )}
 
       {showSettings && (
         <SettingsDialog settings={settings} onClose={() => setShowSettings(false)}
