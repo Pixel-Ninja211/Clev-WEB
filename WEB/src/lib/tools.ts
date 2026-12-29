@@ -1,4 +1,6 @@
 import { calculate } from './calc';
+import { sendDiscord } from './discord';
+import * as spotify from './spotify';
 import { Data, uid } from './store';
 import { getWeather } from './weather';
 
@@ -8,6 +10,7 @@ export interface ToolContext {
   set: (patch: Partial<Data>) => void;
   link: (label: string, url: string) => void;
   search: (query: string) => Promise<string>;
+  discordWebhook: string;
   /** Set once web content has entered the turn; pages are then offered as buttons, not auto-opened. */
   tainted: boolean;
 }
@@ -32,6 +35,10 @@ export const DECLARATIONS = [
   fn('add_quick_link', 'Pin a site to the quick links.', { name: str('Short name'), url: str('Full https URL') }, ['name', 'url']),
   fn('get_weather', "Current weather and today's forecast.", { city: str('City name. Leave empty for the device location.') }),
   fn('calculate', 'Evaluate arithmetic exactly.', { expression: str('e.g. (12.5*4)/3') }, ['expression']),
+  fn('spotify_play', "Play music on the user's Spotify. With no query, resume.", { query: str('Song and artist') }),
+  fn('spotify_control', 'Pause, skip or go back on Spotify.', { action: str('pause, next or previous') }, ['action']),
+  fn('spotify_now_playing', 'What is playing on Spotify right now.'),
+  fn('discord_send', 'Post a message to the user\'s Discord channel. Only when the user asks to send one. They confirm it first.', { message: str('Exact message text') }, ['message']),
   fn('web_lookup', 'Search the web for current or uncertain facts: news, prices, scores, recent events.', { query: str('Search query') }, ['query']),
 ];
 
@@ -113,6 +120,21 @@ export async function runTool(name: string, args: Record<string, any>, ctx: Tool
       return { ...(await getWeather(args.city || localStorage.getItem('CLEV_CITY') || undefined)), units: 'celsius, km/h' };
     case 'calculate':
       return { result: calculate(text('expression')) };
+    case 'spotify_play':
+      return { playing: await spotify.play(args.query) };
+    case 'spotify_control': {
+      const action = text('action') as 'pause' | 'next' | 'previous';
+      if (!['pause', 'next', 'previous'].includes(action)) throw new Error('Unknown action');
+      await spotify[action]();
+      return { done: action };
+    }
+    case 'spotify_now_playing':
+      ctx.tainted = true; // track names are written by strangers
+      return { track: await spotify.nowPlaying() };
+    case 'discord_send':
+      if (ctx.tainted) throw new Error('Not sent: ask the user to request the message separately after a web or Spotify lookup.');
+      await sendDiscord(ctx.discordWebhook, text('message'));
+      return { sent: true };
     case 'web_lookup':
       ctx.tainted = true;
       return { findings: await ctx.search(text('query')) };
