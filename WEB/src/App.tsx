@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Boot from './components/Boot';
 import Core, { CoreState } from './components/Core';
+import Icon from './components/Icon';
 import { LinkPanel, MemoryPanel, TaskPanel, TimerPanel, WeatherPanel } from './components/Panels';
 import SettingsDialog from './components/SettingsDialog';
 import { converse, searchWeb } from './lib/gemini';
@@ -16,7 +17,12 @@ const THEMES = ['neon', 'gold', 'cyan'] as const;
 
 const seenBoot = () => { try { return !!sessionStorage.getItem('CLEV_BOOTED'); } catch { return false; } };
 
-const SUGGESTIONS = ["What's the weather like?", 'Set a timer for 5 minutes', 'Add "review the build" to my tasks', 'Brief me on today'];
+const SUGGESTIONS = [
+  ['Weather', "What's the weather like?"],
+  ['Timer', 'Set a timer for 5 minutes'],
+  ['Task', 'Add "review the build" to my tasks'],
+  ['Time', 'What time is it?'],
+];
 
 // Carries over bookmarks and memories saved by the previous version of the site.
 const initialData = (): Data => ({
@@ -79,6 +85,7 @@ export default function App() {
   messagesRef.current = messages;
   const running = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
+  const composer = useRef<HTMLInputElement>(null);
 
   const set = useCallback((patch: Partial<Data>) => {
     dataRef.current = { ...dataRef.current, ...patch };
@@ -198,7 +205,13 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !showSettings) stopAll(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !showSettings) stopAll();
+      if (e.key === '/' && !showSettings && !(e.target instanceof HTMLInputElement)) {
+        e.preventDefault();
+        composer.current?.focus();
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [stopAll, showSettings]);
@@ -233,11 +246,15 @@ export default function App() {
           <p className="muted">{date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
         </div>
         <div className="flex justify-end gap-1 sm:gap-2">
-          <button className="btn lg:hidden" onClick={() => setView(view === 'chat' ? 'panels' : 'chat')}>{view === 'chat' ? 'Panels' : 'Chat'}</button>
-          <button className="btn" onClick={() => setTheme(nextTheme)} title="Switch colour theme">
-            <span className="capitalize">{nextTheme}</span>
+          <button className="btn btn-icon lg:hidden" onClick={() => setView(view === 'chat' ? 'panels' : 'chat')} aria-label={view === 'chat' ? 'Show panels' : 'Show chat'}>
+            <Icon name={view === 'chat' ? 'panels' : 'chat'} />
           </button>
-          <button className="btn" onClick={() => setShowSettings(true)}>Settings</button>
+          <button className="btn btn-icon" onClick={() => setTheme(nextTheme)} title={`Switch to ${nextTheme} theme`} aria-label={`Switch to ${nextTheme} theme`}>
+            <Icon name="theme" /><span className="hidden capitalize sm:inline">{theme}</span>
+          </button>
+          <button className="btn btn-icon" onClick={() => setShowSettings(true)} aria-label="Settings">
+            <Icon name="settings" /><span className="hidden sm:inline">Settings</span>
+          </button>
         </div>
       </header>
 
@@ -261,20 +278,28 @@ export default function App() {
           </dl>
           <Core state={state} onClick={toggleMic} />
           <dl className="readouts">
-            <Readout label="Tasks done" value={`${data.tasks.length - openTasks} of ${data.tasks.length}`} level={data.tasks.length ? 1 - openTasks / data.tasks.length : 0} />
+            <Readout label="Tasks done" value={data.tasks.length ? `${data.tasks.length - openTasks} of ${data.tasks.length}` : 'None yet'} level={data.tasks.length ? 1 - openTasks / data.tasks.length : 0} />
             <Readout label="Timers running" value={String(data.timers.length)} level={Math.min(1, data.timers.length / 4)} />
             <Readout label="Facts remembered" value={String(data.memories.length)} level={Math.min(1, data.memories.length / 10)} />
           </dl>
         </div>
         <p className="display text-center text-sm uppercase tracking-[0.35em] text-accent" role="status">{status}</p>
 
+        {messages.length > 0 && (
+          <button className="clear" onClick={() => send('clear')}>Clear chat</button>
+        )}
+
         <div ref={log} className="log" aria-live="polite">
           {!messages.length && (
             <div className="m-auto text-center">
               <p className="display text-2xl text-white">{greeting}</p>
               <p className="muted mb-4">How may I help?</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                {SUGGESTIONS.map((s) => <button key={s} className="btn" onClick={() => send(s)}>{s}</button>)}
+              <div className="suggestions">
+                {SUGGESTIONS.map(([title, command]) => (
+                  <button key={title} className="suggestion" onClick={() => send(command)}>
+                    <strong>{title}</strong><span>{command}</span>
+                  </button>
+                ))}
               </div>
               {!settings.geminiKey && <button className="mt-4 text-sm text-accent underline" onClick={() => setShowSettings(true)}>Add your Gemini key to unlock full intelligence</button>}
             </div>
@@ -289,11 +314,11 @@ export default function App() {
         </div>
 
         <form onSubmit={submit} className="composer">
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask or command anything…" aria-label="Message CLEV" />
+          <input ref={composer} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask anything…" aria-label="Message CLEV" />
           {mic.supported && (
-            <button type="button" className={`btn ${mic.handsFree ? 'btn-primary' : ''}`} aria-pressed={mic.handsFree}
+            <button type="button" aria-label="Hands-free" className={`btn btn-icon ${mic.handsFree ? 'btn-primary' : ''}`} aria-pressed={mic.handsFree}
               title="Keep listening and answer when you say Jarvis" onClick={() => { mic.setPush(false); mic.setHandsFree(!mic.handsFree); }}>
-              Hands-free
+              <Icon name="mic" /><span className="hidden sm:inline">Hands-free</span>
             </button>
           )}
           {busy || speaker.speaking
