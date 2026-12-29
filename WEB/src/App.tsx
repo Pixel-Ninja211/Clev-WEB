@@ -13,7 +13,7 @@ import { useListener, useSpeaker } from './lib/voice';
 // Spelled out so Tailwind keeps these classes in the build.
 const BUBBLE = { user: 'msg msg-user', assistant: 'msg msg-assistant', notice: 'msg msg-notice' };
 
-const THEMES = ['neon', 'gold', 'cyan'] as const;
+const THEMES = ['neon', 'mono', 'gold', 'cyan'] as const;
 
 const seenBoot = () => { try { return !!sessionStorage.getItem('CLEV_BOOTED'); } catch { return false; } };
 
