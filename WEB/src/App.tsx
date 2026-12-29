@@ -13,7 +13,7 @@ import { useListener, useSpeaker } from './lib/voice';
 // Spelled out so Tailwind keeps these classes in the build.
 const BUBBLE = { user: 'msg msg-user', assistant: 'msg msg-assistant', notice: 'msg msg-notice' };
 
-const THEMES = ['neon', 'mono', 'gold', 'cyan'] as const;
+const THEMES = ['studio', 'mono', 'neon', 'gold', 'cyan'] as const;
 
 const seenBoot = () => { try { return !!sessionStorage.getItem('CLEV_BOOTED'); } catch { return false; } };
 
@@ -49,16 +49,6 @@ function chime() {
   } catch { /* audio unavailable */ }
 }
 
-function Readout({ label, value, level }: { label: string; value: string; level: number }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-      <div className="meter"><i style={{ width: `${level * 100}%` }} /></div>
-    </div>
-  );
-}
-
 export default function App() {
   const [settings, setSettings] = useStored<Settings>('CLEV_SETTINGS', () => DEFAULT_SETTINGS);
   const [data, setData] = useStored<Data>('CLEV_DATA', initialData);
@@ -69,7 +59,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [view, setView] = useState<'chat' | 'panels'>('chat');
   const [now, setNow] = useState(Date.now());
-  const [theme, setTheme] = useStored<(typeof THEMES)[number]>('CLEV_LOOK', () => 'neon');
+  const [theme, setTheme] = useStored<(typeof THEMES)[number]>('CLEV_STYLE', () => 'studio');
   const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   const [firstRun] = useState(() => !load('CLEV_READY', false));
   const [booting, setBooting] = useState(() => firstRun || !seenBoot());
@@ -237,53 +227,42 @@ export default function App() {
   return (
     <div className="hud">
       <header className="topbar">
-        <div>
-          <h1 className="display text-xl tracking-[0.2em] text-white sm:tracking-[0.45em]">CLEV</h1>
-          <p className="muted hidden sm:block">{settings.geminiKey ? 'Neural link ready' : 'Basic mode'}</p>
+        <div className="brand">
+          <span className="logo" aria-hidden="true" />
+          <h1>CLEV</h1>
+          <span className="pill hidden sm:inline-flex" data-on={!!settings.geminiKey}>{settings.geminiKey ? 'AI connected' : 'Basic mode'}</span>
         </div>
-        <div className="text-center">
-          <p className="display whitespace-nowrap text-xl text-white sm:text-2xl">{date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-          <p className="muted">{date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-        </div>
-        <div className="flex justify-end gap-1 sm:gap-2">
+        <p className="clock">
+          {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <span className="hidden sm:inline"> · {date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+        </p>
+        <div className="flex justify-end gap-2">
           <button className="btn btn-icon lg:hidden" onClick={() => setView(view === 'chat' ? 'panels' : 'chat')} aria-label={view === 'chat' ? 'Show panels' : 'Show chat'}>
             <Icon name={view === 'chat' ? 'panels' : 'chat'} />
           </button>
           <button className="btn btn-icon" onClick={() => setTheme(nextTheme)} title={`Switch to ${nextTheme} theme`} aria-label={`Switch to ${nextTheme} theme`}>
             <Icon name="theme" /><span className="hidden capitalize sm:inline">{theme}</span>
           </button>
-          <button className="btn btn-icon" onClick={() => setShowSettings(true)} aria-label="Settings">
+          <button className="btn btn-icon btn-primary" onClick={() => setShowSettings(true)} aria-label="Settings">
             <Icon name="settings" /><span className="hidden sm:inline">Settings</span>
           </button>
         </div>
       </header>
 
-      <aside className={`column lg:flex ${view === 'panels' ? 'flex' : 'hidden'}`}>
+      <aside className={`sidebar lg:block ${view === 'panels' ? 'block' : 'hidden'}`}>
         <WeatherPanel />
-        <TimerPanel {...panelProps} />
         <TaskPanel {...panelProps} />
-        <div className="space-y-4 lg:hidden">
-          <LinkPanel {...panelProps} />
-          <MemoryPanel {...panelProps} />
-        </div>
+        <TimerPanel {...panelProps} />
+        <LinkPanel {...panelProps} />
+        <MemoryPanel {...panelProps} />
       </aside>
 
-      <main className={`min-h-0 flex-col lg:flex ${view === 'chat' ? 'flex' : 'hidden'}`}>
+      <main className={`workspace lg:flex ${view === 'chat' ? 'flex' : 'hidden'}`}>
         <div className={`stage ${messages.length ? 'stage-small' : ''}`}
           onTransitionEnd={() => messages.length && log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' })}>
-          <dl className="readouts text-right">
-            <Readout label="AI brain" value={settings.geminiKey ? 'Connected' : 'Basic mode'} level={settings.geminiKey ? 1 : 0.3} />
-            <Readout label="Voice" value={!settings.speak ? 'Muted' : settings.elevenKey ? 'ElevenLabs' : 'Browser'} level={settings.speak ? 1 : 0} />
-            <Readout label="Microphone" value={mic.handsFree ? 'Hands-free' : mic.listening ? 'Listening' : 'Off'} level={mic.handsFree || mic.listening ? 1 : 0} />
-          </dl>
           <Core state={state} onClick={toggleMic} />
-          <dl className="readouts">
-            <Readout label="Tasks done" value={data.tasks.length ? `${data.tasks.length - openTasks} of ${data.tasks.length}` : 'None yet'} level={data.tasks.length ? 1 - openTasks / data.tasks.length : 0} />
-            <Readout label="Timers running" value={String(data.timers.length)} level={Math.min(1, data.timers.length / 4)} />
-            <Readout label="Facts remembered" value={String(data.memories.length)} level={Math.min(1, data.memories.length / 10)} />
-          </dl>
         </div>
-        <p className="display text-center text-sm uppercase tracking-[0.35em] text-accent" role="status">{status}</p>
+        <p className="status" data-state={state} role="status">{status}</p>
 
         {messages.length > 0 && (
           <button className="clear" onClick={() => send('clear')}>Clear chat</button>
@@ -327,10 +306,6 @@ export default function App() {
         </form>
       </main>
 
-      <aside className="column hidden lg:flex">
-        <LinkPanel {...panelProps} />
-        <MemoryPanel {...panelProps} />
-      </aside>
 
       {booting && (
         <Boot settings={settings} firstRun={firstRun} animate={motion} onSave={(patch) => setSettings({ ...settings, ...patch })} onDone={() => {
