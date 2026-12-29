@@ -6,13 +6,11 @@ A J.A.R.V.I.S.-style assistant that runs entirely in your browser. React, TypeSc
 
 - **Talks and listens.** Tap the core to speak, or turn on **Hands-free** and say "Jarvis, …". Replies are read aloud.
 - **Acts.** Timers and reminders, to-do list, long-term memory, quick links, weather, sums, web lookups and opening sites.
-- **Shows its state.** The core speeds up while thinking and pulses while listening or speaking. Gold and cyan themes.
+- **Shows its state.** The core speeds up while thinking and pulses while listening or speaking. Neon, gold and cyan themes, with a short start-up screen.
 
 ## Setup
 
-1. Open the site and choose **Settings**.
-2. Paste a free [Gemini API key](https://aistudio.google.com/apikey).
-3. Optional: add an ElevenLabs key for a richer voice.
+On your first visit, CLEV asks for a username, a free [Gemini API key](https://aistudio.google.com/apikey) and, optionally, an ElevenLabs key for a richer voice. You can change them later in **Settings**.
 
 Keys are stored only in your browser and are never built into the site. Without a key, basic commands still work: timers, tasks, weather, sums, time and opening sites.
 
