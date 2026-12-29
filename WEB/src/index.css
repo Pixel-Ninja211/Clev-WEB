@@ -68,6 +68,25 @@ body::before {
   .composer input { @apply min-w-0 flex-1 bg-transparent px-2 text-base text-white placeholder:text-slate-500 focus:outline-none; }
 }
 
+/* ---------- Finishing touches ---------- */
+* { scrollbar-width: thin; scrollbar-color: rgb(var(--accent) / .35) transparent; }
+::selection { background: rgb(var(--accent) / .45); color: #fff; }
+.btn-icon { @apply inline-flex min-h-[2.25rem] min-w-[2.25rem] items-center justify-center gap-2; }
+.suggestions { @apply mx-auto grid w-full max-w-lg grid-cols-2 gap-2; }
+.suggestion { @apply border border-accent/25 bg-accent/5 px-3 py-2 transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/70 hover:bg-accent/10; }
+.suggestion strong { @apply block text-[11px] font-semibold uppercase tracking-[0.18em] text-accent; }
+.suggestion span { @apply block text-xs leading-snug text-slate-300 sm:text-[13px]; }
+.clear { @apply mt-2 self-end text-xs text-slate-500 transition-colors hover:text-accent; }
+.panel:hover { border-color: rgb(var(--accent) / .8); }
+.panel { transition: border-color .4s ease; }
+dialog.panel { max-height: 92dvh; overflow-y: auto; }
+dialog fieldset { @apply space-y-3 border-t border-accent/20 pt-2; }
+dialog legend { @apply pr-2 text-[11px] uppercase tracking-[0.2em] text-slate-500; }
+dialog summary { @apply cursor-pointer text-xs text-slate-400 hover:text-accent; }
+.switch { @apply flex cursor-pointer items-center justify-between gap-3 text-sm; }
+.switch input { appearance: none; width: 2.5rem; height: 1.25rem; flex-shrink: 0; cursor: pointer; border: 1px solid rgb(var(--accent) / .5); background: linear-gradient(rgb(148 163 184), rgb(148 163 184)) 3px 50% / .8rem .8rem no-repeat; transition: background-position .3s ease, background-color .3s ease; }
+.switch input:checked { background: linear-gradient(#000, #000) calc(100% - 3px) 50% / .8rem .8rem no-repeat; background-color: rgb(var(--accent)); }
+
 /* ---------- Neon HUD look ---------- */
 [data-theme='neon'] body, [data-theme='neon'] .muted { font-family: 'Roboto Mono', ui-monospace, monospace; }
 [data-theme='neon'] .display, [data-theme='neon'] .panel h2, [data-theme='neon'] .readouts dd, [data-theme='neon'] .btn { font-family: 'Rajdhani', sans-serif; font-weight: 700; }
@@ -108,7 +127,7 @@ body::before {
 @keyframes turn { to { rotate: 360deg; } }
 
 /* ---------- Reactor core ---------- */
-.stage { @apply flex shrink-0 items-center justify-center gap-3; --core: min(28rem, 46dvh, 82vw); }
+.stage { @apply flex shrink-0 items-center justify-center gap-3; --core: min(28rem, 40dvh, 82vw); }
 .stage-small { --core: min(19rem, 32dvh, 70vw); }
 @media (max-width: 639px) { .stage { --core: min(18rem, 32dvh, 74vw); } .stage-small { --core: min(14rem, 26dvh, 60vw); } }
 .core { @apply block shrink-0 rounded-full; width: var(--core); height: var(--core); color: rgb(var(--accent)); transition: width .8s var(--ease), height .8s var(--ease), color .8s ease, scale .4s var(--ease); }
