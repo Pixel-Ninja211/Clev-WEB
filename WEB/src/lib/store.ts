@@ -11,6 +11,8 @@ export interface Settings {
   elevenKey: string;
   voiceId: string;
   speak: boolean;
+  spotifyClientId?: string;
+  discordWebhook?: string;
   motion?: boolean;
   userName: string;
 }

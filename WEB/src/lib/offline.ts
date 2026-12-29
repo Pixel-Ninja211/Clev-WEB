@@ -25,6 +25,20 @@ export async function offlineReply(input: string, ctx: ToolContext): Promise<str
     await runTool('remember', { fact: m[1] }, ctx);
     return 'Committed to memory.';
   }
+  if ((m = /^(?:send|post) (.+?) (?:to|on) discord$/i.exec(t) ?? /^discord[:,]? (.+)$/i.exec(t))) {
+    await runTool('discord_send', { message: m[1] }, ctx);
+    return 'Sent to Discord.';
+  }
+  if (/^(pause|skip|next|previous)(?: (?:song|track|music|spotify))?$/i.test(t)) {
+    const word = t.split(' ')[0].toLowerCase();
+    await runTool('spotify_control', { action: word === 'skip' ? 'next' : word }, ctx);
+    return word === 'pause' ? 'Paused.' : 'Done.';
+  }
+  if ((m = /^(?:play|resume)(?: (.+?))?(?: on spotify)?$/i.exec(t))) {
+    const query = m[1] && !/^(music|spotify|song)$/i.test(m[1]) ? m[1] : undefined;
+    const r = (await runTool('spotify_play', { query }, ctx)) as any;
+    return query ? `Playing ${r.playing}.` : 'Resuming.';
+  }
   if ((m = /^open (.+)$/i.exec(t))) {
     const name = m[1].toLowerCase();
     const url = ctx.get().links.find((l) => l.name.toLowerCase() === name)?.url ?? SITES[name] ?? (name.includes('.') && !name.includes(' ') ? name : null);

@@ -4,8 +4,10 @@ import Core, { CoreState } from './components/Core';
 import Icon from './components/Icon';
 import { LinkPanel, MemoryPanel, TaskPanel, TimerPanel, WeatherPanel } from './components/Panels';
 import SettingsDialog from './components/SettingsDialog';
+import SpotifyPanel from './components/SpotifyPanel';
 import { converse, searchWeb } from './lib/gemini';
 import { offlineReply } from './lib/offline';
+import { finishLogin } from './lib/spotify';
 import { Data, DEFAULT_LINKS, DEFAULT_SETTINGS, load, Message, Settings, uid, useStored } from './lib/store';
 import { ToolContext } from './lib/tools';
 import { useListener, useSpeaker } from './lib/voice';
@@ -96,6 +98,15 @@ export default function App() {
 
   const notice = useCallback((text: string) => { push({ role: 'notice', text }); }, [push]);
   const speaker = useSpeaker(settings, notice);
+  const [spotifyVersion, setSpotifyVersion] = useState(0);
+  useEffect(() => {
+    finishLogin().then((message) => {
+      if (!message) return;
+      setSpotifyVersion((v) => v + 1);
+      // Effects can run twice in development; show the message once.
+      if (messagesRef.current.at(-1)?.text !== message) notice(message);
+    });
+  }, [notice]);
 
   const stopAll = useCallback(() => {
     running.current?.abort();
@@ -135,6 +146,7 @@ export default function App() {
       link: addLink,
       search: (q) => searchWeb(settings, q, controller.signal, addLink),
       tainted: false,
+      discordWebhook: settings.discordWebhook ?? '',
     };
 
     try {
@@ -250,6 +262,7 @@ export default function App() {
       </header>
 
       <aside className={`sidebar lg:block ${view === 'panels' ? 'block' : 'hidden'}`}>
+        <SpotifyPanel clientId={settings.spotifyClientId?.trim() ?? ''} refresh={`${spotifyVersion}-${busy}`} onSetup={() => setShowSettings(true)} />
         <WeatherPanel />
         <TaskPanel {...panelProps} />
         <TimerPanel {...panelProps} />

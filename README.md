@@ -14,6 +14,11 @@ On your first visit, CLEV asks for a username, a free [Gemini API key](https://a
 
 Keys are stored only in your browser and are never built into the site. Without a key, basic commands still work: timers, tasks, weather, sums, time and opening sites.
 
+## Connections
+
+- **Spotify:** create an app in the [developer dashboard](https://developer.spotify.com/dashboard), add your site's address as a Redirect URI (Settings shows the exact value), paste the Client ID into CLEV and press **Connect Spotify**. Playback control needs Premium.
+- **Discord:** paste a channel webhook URL in Settings. CLEV can post to that channel after you confirm. It cannot read messages or act as your account.
+
 ## Good to know
 
 - Voice input needs Chrome, Edge or Safari. In some browsers, speech is processed by the browser maker's servers.
