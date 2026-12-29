@@ -6,7 +6,7 @@ A J.A.R.V.I.S.-style assistant that runs entirely in your browser. React, TypeSc
 
 - **Talks and listens.** Tap the core to speak, or turn on **Hands-free** and say "Jarvis, …". Replies are read aloud.
 - **Acts.** Timers and reminders, to-do list, long-term memory, quick links, weather, sums, web lookups and opening sites.
-- **Shows its state.** The core speeds up while thinking and pulses while listening or speaking. Neon, monochrome AMOLED, gold and cyan themes, with a short start-up screen.
+- **Shows its state.** The core speeds up while thinking and pulses while listening or speaking. Studio, monochrome AMOLED, neon, gold and cyan themes, with a short start-up screen.
 
 ## Setup
 
