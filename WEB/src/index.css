@@ -9,6 +9,7 @@
 :root { transition: --accent .7s ease, --bg .7s ease; --accent: 255 170 64; --bg: #070503; --surface: 22 15 8; --glow: 110 60 10; color-scheme: dark; }
 :root, :root[data-theme='neon'] { --accent2: 40 228 240; --accent3: 250 236 20; }
 :root[data-theme='neon'] { --accent: 255 62 88; --bg: #020103; --surface: 22 4 10; --glow: 110 8 32; }
+:root[data-theme='mono'] { --accent: 255 255 255; --accent2: 255 255 255; --accent3: 255 255 255; --bg: #000000; --surface: 0 0 0; --glow: 0 0 0; }
 :root[data-theme='cyan'] { --accent: 94 220 255; --bg: #040a12; --surface: 8 20 35; --glow: 18 70 105; }
 
 body {
@@ -107,6 +108,19 @@ dialog summary { @apply cursor-pointer text-xs text-slate-400 hover:text-accent;
 [data-theme='neon'] .msg-assistant::before { content: '► '; color: rgb(var(--accent)); }
 [data-theme='neon'] .composer { border-color: rgb(var(--accent) / .7); box-shadow: 0 0 22px rgb(var(--accent) / .2); }
 [data-theme='neon'] .composer::before { content: '>'; color: rgb(var(--accent2)); padding-left: .5rem; }
+
+/* ---------- Monochrome AMOLED: true black so unlit pixels stay off ---------- */
+[data-theme='mono'] body { background: #000; font-family: 'Roboto Mono', ui-monospace, monospace; }
+[data-theme='mono'] body::before { display: none; }
+[data-theme='mono'] :is(.muted, .readouts dt, .clear, .remove, .field::placeholder, .composer input::placeholder) { color: #8a8a8a; }
+[data-theme='mono'] :is(.panel, .btn, .field, .tile, .composer, .msg, .chip, .suggestion) { border-radius: 0; backdrop-filter: none; }
+[data-theme='mono'] :is(.msg-user, .msg-assistant, .suggestion, .composer) { background-color: #000; }
+[data-theme='mono'] .panel { border-color: #2a2a2a; }
+[data-theme='mono'] .panel:hover { border-color: #777; }
+[data-theme='mono'] .msg-user { border: 1px solid #3f3f3f; }
+[data-theme='mono'] .panel h2 { background: #fff; color: #000; padding: 0 .5rem; }
+[data-theme='mono'] .core canvas { filter: grayscale(1); }
+[data-theme='mono'] .core-listening { color: #fff; }
 
 /* ---------- Start-up screen ---------- */
 .boot { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: #000; color: #f4f4f5; font-family: 'Roboto Mono', ui-monospace, monospace; }
