@@ -111,20 +111,39 @@ dialog summary { @apply cursor-pointer text-xs text-slate-400 hover:text-accent;
 /* ---------- Start-up screen ---------- */
 .boot { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: #000; color: #f4f4f5; font-family: 'Roboto Mono', ui-monospace, monospace; }
 .boot[open] { display: grid; place-items: safe center; animation: fade .5s ease both; }
-.boot-welcome { @apply relative flex flex-col items-center justify-center gap-3; width: min(88vw, 88dvh); aspect-ratio: 1; animation: fade 1s ease both; }
-.boot-welcome svg { position: absolute; inset: 0; fill: rgb(var(--accent2) / .7); animation: turn 40s linear infinite; }
-.boot-welcome strong { @apply max-w-full break-all px-2 text-2xl font-medium sm:text-4xl; background: rgb(255 62 88 / .25); text-shadow: 0 0 14px rgb(255 62 88); }
-.boot-welcome small { position: absolute; bottom: 14%; letter-spacing: .2em; color: rgb(var(--accent2)); }
+.boot-welcome { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; font-size: clamp(.95rem, 2.5dvh, 1.5rem); animation: fade 1s ease both; }
+.boot-welcome svg { position: absolute; left: 50%; top: 50%; width: min(113dvh, 100vw); height: min(113dvh, 100vw); transform: translate(-50%, -50%); fill: #8a8a8a; animation: shimmer 4s ease-in-out infinite; }
+.boot-hello { color: #5c5c5c; }
+.boot-welcome strong { max-width: 90vw; overflow-wrap: anywhere; font-weight: 400; font-size: 1.65em; line-height: 1.3; background: #383838; color: #fff; }
+.boot-brand { position: absolute; bottom: 12dvh; display: flex; flex-direction: column; align-items: center; gap: .35rem; color: #e4e4e7; }
+.boot-clock { font-size: .7em; color: #a1a1aa; white-space: pre; }
+@keyframes shimmer { 50% { opacity: .55; } }
+
+.boot-screen { width: min(100%, 72vw); min-width: min(100%, 38rem); margin: auto; font-size: clamp(.68rem, min(2.2dvh, 3.2vw), 1.3rem); line-height: 2; }
+.boot-lines { min-height: 22em; padding-left: 12%; }
+.boot-line { white-space: pre-wrap; animation: fade .25s ease both; }
+.boot-line.head { color: #fff; }
+.boot-line.dim { color: #a1a1aa; }
+.boot-line.in1 { padding-left: .4em; }
+.boot-line.in2 { padding-left: 1.6em; }
+.boot-line.in3 { padding-left: 3em; }
+.boot-line.gap { height: 2em; }
+.boot-line:not(.dim):not(.head) { margin-left: -8%; }
+.boot-line.in3:not(.dim) { margin-left: -4%; }
+.boot-nav { display: flex; justify-content: space-between; margin-top: 2.5em; padding: 0 15%; }
+.boot-nav button, .boot-welcome { outline: none; }
+.boot-nav button { padding: 0 .4em; color: #fff; }
+.boot-nav button:hover, .boot-nav button:focus-visible { background: #383838; }
 .boot-log { margin: auto; width: min(46rem, 100%); font-size: clamp(.75rem, 2.6vw, 1rem); line-height: 2.2; }
-.boot-line { color: #a1a1aa; animation: fade .3s ease both; }
-.boot-bar { @apply mt-6 px-2 text-center; background: #f4f4f5; color: #000; animation: fade .4s ease both; }
-.boot-tab { width: max-content; padding: .1rem 2.5rem .1rem .75rem; background: rgb(var(--accent3)); color: #000; font-weight: 700; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); }
-.boot-label { display: block; color: rgb(var(--accent2)); }
-.boot .field { border: 1px solid rgb(255 62 88 / .7); border-radius: 0; }
+.boot-bar { margin-top: 2em; padding: 0 .5rem; text-align: center; line-height: 1.7; background: #f4f4f5; color: #000; animation: fade .4s ease both; }
+.boot-tab { width: max-content; color: #fff; }
+.boot-label { display: block; color: #a1a1aa; }
+.boot .field { border: 1px solid #52525b; border-radius: 0; background: #000; }
+.boot .field:focus { border-color: #fff; }
 .boot-help { display: inline-block; color: #a1a1aa; text-decoration: underline; font-size: .8em; }
 .boot-note { color: #71717a; font-size: .8em; }
-.boot-enter { color: rgb(var(--accent2)); text-shadow: 0 0 10px rgb(var(--accent2)); }
-@keyframes turn { to { rotate: 360deg; } }
+.boot-connect { padding: 0 .4em; color: #fff; }
+.boot-connect:hover, .boot-connect:focus-visible { background: #383838; }
 
 /* ---------- Reactor core ---------- */
 .stage { @apply flex shrink-0 items-center justify-center gap-3; --core: min(28rem, 40dvh, 82vw); }
