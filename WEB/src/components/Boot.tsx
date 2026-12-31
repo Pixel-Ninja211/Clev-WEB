@@ -1,5 +1,8 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Settings } from '../lib/store';
+import Cipher from './Cipher';
+import Rain from './Rain';
+import { signals } from '../lib/binary';
 
 // A square lattice of dots, keeping only those that fall inside a ring.
 const dots: { x: number; y: number }[] = [];
@@ -86,11 +89,13 @@ export default function Boot({ settings, firstRun, lines, animate, onSave, onDon
     <dialog ref={dialog} className="boot" onCancel={(e) => e.preventDefault()} onClose={onDone} aria-label="CLEV start-up">
       {phase === 'welcome' && (
         <button className="boot-welcome" onClick={next}>
+          <Rain messages={signals(settings.userName)} animate={animate} className="rain-boot" />
           <svg viewBox="-100 -100 200 200" aria-hidden="true">
             {dots.map((d) => <circle key={`${d.x},${d.y}`} cx={d.x} cy={d.y} r=".42" />)}
           </svg>
           <span className="boot-hello">{firstRun ? 'New connection,' : 'Welcome back,'}</span>
           <strong>{firstRun ? 'IDENTIFY' : settings.userName}</strong>
+          <Cipher text={signals(settings.userName)[0]} animate={animate} />
           <span className="boot-brand">CLEV.OS<Clock /></span>
         </button>
       )}

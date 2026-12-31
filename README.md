@@ -27,6 +27,16 @@ Keys are stored only in your browser and are never built into the site. Without 
 - Data is kept in this browser and does not sync between devices.
 - Web lookups use Gemini's Google Search grounding, which has its own usage limits.
 
+## Hidden commands
+
+| Say or type | What happens |
+|---|---|
+| `decode the signal` | A binary message decodes on screen (run it again for the next one) |
+| `red pill` / `blue pill` | Enter or leave the falling-binary theme |
+| `night city` | Neon skyline theme |
+| `encode hello` | Turns text into binary |
+| `01101000 01101001` | Turns binary back into text |
+
 ## Develop
 
 ```bash

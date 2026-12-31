@@ -1,12 +1,17 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Boot from './components/Boot';
 import Core, { CoreState } from './components/Core';
+import Decoder from './components/Decoder';
 import Icon from './components/Icon';
 import { LinkPanel, MemoryPanel, TaskPanel, TimerPanel, WeatherPanel } from './components/Panels';
+import Rain from './components/Rain';
 import SettingsDialog from './components/SettingsDialog';
+import Skyline from './components/Skyline';
 import SpotifyPanel from './components/SpotifyPanel';
+import { signals } from './lib/binary';
 import { converse, searchWeb } from './lib/gemini';
 import { offlineReply } from './lib/offline';
+import { secret } from './lib/references';
 import { finishLogin } from './lib/spotify';
 import { Data, DEFAULT_LINKS, DEFAULT_SETTINGS, load, Message, Settings, uid, useStored } from './lib/store';
 import { ToolContext } from './lib/tools';
@@ -15,7 +20,7 @@ import { useListener, useSpeaker } from './lib/voice';
 // Spelled out so Tailwind keeps these classes in the build.
 const BUBBLE = { user: 'msg msg-user', assistant: 'msg msg-assistant', notice: 'msg msg-notice' };
 
-const THEMES = ['studio', 'mono', 'neon', 'gold', 'cyan'] as const;
+const THEMES = ['studio', 'mono', 'neon', 'gold', 'cyan', 'matrix', 'night'] as const;
 
 const seenBoot = () => { try { return !!sessionStorage.getItem('CLEV_BOOTED'); } catch { return false; } };
 
@@ -23,7 +28,7 @@ const SUGGESTIONS = [
   ['Weather', "What's the weather like?"],
   ['Timer', 'Set a timer for 5 minutes'],
   ['Task', 'Add "review the build" to my tasks'],
-  ['Time', 'What time is it?'],
+  ['Signal', 'decode the signal'],
 ];
 
 // Carries over bookmarks and memories saved by the previous version of the site.
@@ -66,6 +71,9 @@ export default function App() {
   const [firstRun] = useState(() => !load('CLEV_READY', false));
   const [booting, setBooting] = useState(() => firstRun || !seenBoot());
   const userName = settings.userName;
+  const [signal, setSignal] = useState<string | null>(null);
+  const nextSignal = useRef(0);
+  const rain = signals(userName);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
   const motion = settings.motion ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -128,6 +136,20 @@ export default function App() {
       return setMessages([]);
     }
 
+    const found = secret(text);
+    if (found) {
+      setView('chat');
+      push({ role: 'user', text });
+      push({ role: 'assistant', text: found.reply });
+      if (found.theme) setTheme(found.theme);
+      if (found.decode) {
+        const all = signals(settings.userName);
+        setSignal(all[nextSignal.current++ % all.length]);
+      }
+      if (!/^[01 ]+$/.test(found.reply)) speaker.speak(found.reply);
+      return;
+    }
+
     const controller = new AbortController();
     running.current = controller;
     setBusy(true);
@@ -165,7 +187,7 @@ export default function App() {
         setBusy(false);
       }
     }
-  }, [settings, stopAll, push, update, set, setMessages, speaker.speak]);
+  }, [settings, stopAll, push, update, set, setMessages, setTheme, speaker.speak]);
 
   const mic = useListener(speaker.speaking || busy, send, notice);
 
@@ -208,7 +230,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !showSettings) stopAll();
+      if (e.key === 'Escape' && !showSettings && !signal) stopAll();
       if (e.key === '/' && !showSettings && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault();
         composer.current?.focus();
@@ -216,7 +238,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [stopAll, showSettings]);
+  }, [stopAll, showSettings, signal]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -238,6 +260,9 @@ export default function App() {
 
   return (
     <div className="hud">
+      {theme === 'matrix' && <Rain messages={rain} animate={motion} className="rain-back" />}
+      {theme === 'night' && <Skyline />}
+
       <header className="topbar">
         <div className="brand">
           <span className="logo" aria-hidden="true" />
@@ -319,6 +344,8 @@ export default function App() {
         </form>
       </main>
 
+
+      {signal && <Decoder message={signal} rain={rain} animate={motion} onClose={() => setSignal(null)} />}
 
       {booting && (
         <Boot settings={settings} firstRun={firstRun} animate={motion} onSave={(patch) => setSettings({ ...settings, ...patch })} onDone={() => {
