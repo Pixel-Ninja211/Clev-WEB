@@ -1,11 +1,18 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import Boot from './components/Boot';
 import Core, { CoreState } from './components/Core';
+import Decoder from './components/Decoder';
 import Icon from './components/Icon';
 import { LinkPanel, MemoryPanel, TaskPanel, TimerPanel, WeatherPanel } from './components/Panels';
+import Rain from './components/Rain';
 import SettingsDialog from './components/SettingsDialog';
+import Skyline from './components/Skyline';
+import SpotifyPanel from './components/SpotifyPanel';
+import { signals } from './lib/binary';
 import { converse, searchWeb } from './lib/gemini';
 import { offlineReply } from './lib/offline';
+import { secret } from './lib/references';
+import { finishLogin } from './lib/spotify';
 import { Data, DEFAULT_LINKS, DEFAULT_SETTINGS, load, Message, Settings, uid, useStored } from './lib/store';
 import { ToolContext } from './lib/tools';
 import { useListener, useSpeaker } from './lib/voice';
@@ -13,7 +20,7 @@ import { useListener, useSpeaker } from './lib/voice';
 // Spelled out so Tailwind keeps these classes in the build.
 const BUBBLE = { user: 'msg msg-user', assistant: 'msg msg-assistant', notice: 'msg msg-notice' };
 
-const THEMES = ['neon', 'gold', 'cyan'] as const;
+const THEMES = ['studio', 'mono', 'neon', 'gold', 'cyan', 'matrix', 'night'] as const;
 
 const seenBoot = () => { try { return !!sessionStorage.getItem('CLEV_BOOTED'); } catch { return false; } };
 
@@ -21,7 +28,7 @@ const SUGGESTIONS = [
   ['Weather', "What's the weather like?"],
   ['Timer', 'Set a timer for 5 minutes'],
   ['Task', 'Add "review the build" to my tasks'],
-  ['Time', 'What time is it?'],
+  ['Signal', 'decode the signal'],
 ];
 
 // Carries over bookmarks and memories saved by the previous version of the site.
@@ -49,16 +56,6 @@ function chime() {
   } catch { /* audio unavailable */ }
 }
 
-function Readout({ label, value, level }: { label: string; value: string; level: number }) {
-  return (
-    <div>
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-      <div className="meter"><i style={{ width: `${level * 100}%` }} /></div>
-    </div>
-  );
-}
-
 export default function App() {
   const [settings, setSettings] = useStored<Settings>('CLEV_SETTINGS', () => DEFAULT_SETTINGS);
   const [data, setData] = useStored<Data>('CLEV_DATA', initialData);
@@ -69,11 +66,14 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [view, setView] = useState<'chat' | 'panels'>('chat');
   const [now, setNow] = useState(Date.now());
-  const [theme, setTheme] = useStored<(typeof THEMES)[number]>('CLEV_LOOK', () => 'neon');
+  const [theme, setTheme] = useStored<(typeof THEMES)[number]>('CLEV_STYLE', () => 'studio');
   const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
   const [firstRun] = useState(() => !load('CLEV_READY', false));
   const [booting, setBooting] = useState(() => firstRun || !seenBoot());
   const userName = settings.userName;
+  const [signal, setSignal] = useState<string | null>(null);
+  const nextSignal = useRef(0);
+  const rain = signals(userName);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
   const motion = settings.motion ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,6 +106,15 @@ export default function App() {
 
   const notice = useCallback((text: string) => { push({ role: 'notice', text }); }, [push]);
   const speaker = useSpeaker(settings, notice);
+  const [spotifyVersion, setSpotifyVersion] = useState(0);
+  useEffect(() => {
+    finishLogin().then((message) => {
+      if (!message) return;
+      setSpotifyVersion((v) => v + 1);
+      // Effects can run twice in development; show the message once.
+      if (messagesRef.current.at(-1)?.text !== message) notice(message);
+    });
+  }, [notice]);
 
   const stopAll = useCallback(() => {
     running.current?.abort();
@@ -127,6 +136,20 @@ export default function App() {
       return setMessages([]);
     }
 
+    const found = secret(text);
+    if (found) {
+      setView('chat');
+      push({ role: 'user', text });
+      push({ role: 'assistant', text: found.reply });
+      if (found.theme) setTheme(found.theme);
+      if (found.decode) {
+        const all = signals(settings.userName);
+        setSignal(all[nextSignal.current++ % all.length]);
+      }
+      if (!/^[01 ]+$/.test(found.reply)) speaker.speak(found.reply);
+      return;
+    }
+
     const controller = new AbortController();
     running.current = controller;
     setBusy(true);
@@ -145,6 +168,7 @@ export default function App() {
       link: addLink,
       search: (q) => searchWeb(settings, q, controller.signal, addLink),
       tainted: false,
+      discordWebhook: settings.discordWebhook ?? '',
     };
 
     try {
@@ -163,7 +187,7 @@ export default function App() {
         setBusy(false);
       }
     }
-  }, [settings, stopAll, push, update, set, setMessages, speaker.speak]);
+  }, [settings, stopAll, push, update, set, setMessages, setTheme, speaker.speak]);
 
   const mic = useListener(speaker.speaking || busy, send, notice);
 
@@ -206,7 +230,7 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !showSettings) stopAll();
+      if (e.key === 'Escape' && !showSettings && !signal) stopAll();
       if (e.key === '/' && !showSettings && !(e.target instanceof HTMLInputElement)) {
         e.preventDefault();
         composer.current?.focus();
@@ -214,7 +238,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [stopAll, showSettings]);
+  }, [stopAll, showSettings, signal]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -236,54 +260,47 @@ export default function App() {
 
   return (
     <div className="hud">
+      {theme === 'matrix' && <Rain messages={rain} animate={motion} className="rain-back" />}
+      {theme === 'night' && <Skyline />}
+
       <header className="topbar">
-        <div>
-          <h1 className="display text-xl tracking-[0.2em] text-white sm:tracking-[0.45em]">CLEV</h1>
-          <p className="muted hidden sm:block">{settings.geminiKey ? 'Neural link ready' : 'Basic mode'}</p>
+        <div className="brand">
+          <span className="logo" aria-hidden="true" />
+          <h1>CLEV</h1>
+          <span className="pill hidden sm:inline-flex" data-on={!!settings.geminiKey}>{settings.geminiKey ? 'AI connected' : 'Basic mode'}</span>
         </div>
-        <div className="text-center">
-          <p className="display whitespace-nowrap text-xl text-white sm:text-2xl">{date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
-          <p className="muted">{date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</p>
-        </div>
-        <div className="flex justify-end gap-1 sm:gap-2">
+        <p className="clock">
+          {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          <span className="hidden sm:inline"> · {date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+        </p>
+        <div className="flex justify-end gap-2">
           <button className="btn btn-icon lg:hidden" onClick={() => setView(view === 'chat' ? 'panels' : 'chat')} aria-label={view === 'chat' ? 'Show panels' : 'Show chat'}>
             <Icon name={view === 'chat' ? 'panels' : 'chat'} />
           </button>
           <button className="btn btn-icon" onClick={() => setTheme(nextTheme)} title={`Switch to ${nextTheme} theme`} aria-label={`Switch to ${nextTheme} theme`}>
             <Icon name="theme" /><span className="hidden capitalize sm:inline">{theme}</span>
           </button>
-          <button className="btn btn-icon" onClick={() => setShowSettings(true)} aria-label="Settings">
+          <button className="btn btn-icon btn-primary" onClick={() => setShowSettings(true)} aria-label="Settings">
             <Icon name="settings" /><span className="hidden sm:inline">Settings</span>
           </button>
         </div>
       </header>
 
-      <aside className={`column lg:flex ${view === 'panels' ? 'flex' : 'hidden'}`}>
+      <aside className={`sidebar lg:block ${view === 'panels' ? 'block' : 'hidden'}`}>
+        <SpotifyPanel clientId={settings.spotifyClientId?.trim() ?? ''} refresh={`${spotifyVersion}-${busy}`} onSetup={() => setShowSettings(true)} />
         <WeatherPanel />
-        <TimerPanel {...panelProps} />
         <TaskPanel {...panelProps} />
-        <div className="space-y-4 lg:hidden">
-          <LinkPanel {...panelProps} />
-          <MemoryPanel {...panelProps} />
-        </div>
+        <TimerPanel {...panelProps} />
+        <LinkPanel {...panelProps} />
+        <MemoryPanel {...panelProps} />
       </aside>
 
-      <main className={`min-h-0 flex-col lg:flex ${view === 'chat' ? 'flex' : 'hidden'}`}>
+      <main className={`workspace lg:flex ${view === 'chat' ? 'flex' : 'hidden'}`}>
         <div className={`stage ${messages.length ? 'stage-small' : ''}`}
           onTransitionEnd={() => messages.length && log.current?.scrollTo({ top: log.current.scrollHeight, behavior: 'smooth' })}>
-          <dl className="readouts text-right">
-            <Readout label="AI brain" value={settings.geminiKey ? 'Connected' : 'Basic mode'} level={settings.geminiKey ? 1 : 0.3} />
-            <Readout label="Voice" value={!settings.speak ? 'Muted' : settings.elevenKey ? 'ElevenLabs' : 'Browser'} level={settings.speak ? 1 : 0} />
-            <Readout label="Microphone" value={mic.handsFree ? 'Hands-free' : mic.listening ? 'Listening' : 'Off'} level={mic.handsFree || mic.listening ? 1 : 0} />
-          </dl>
           <Core state={state} onClick={toggleMic} />
-          <dl className="readouts">
-            <Readout label="Tasks done" value={data.tasks.length ? `${data.tasks.length - openTasks} of ${data.tasks.length}` : 'None yet'} level={data.tasks.length ? 1 - openTasks / data.tasks.length : 0} />
-            <Readout label="Timers running" value={String(data.timers.length)} level={Math.min(1, data.timers.length / 4)} />
-            <Readout label="Facts remembered" value={String(data.memories.length)} level={Math.min(1, data.memories.length / 10)} />
-          </dl>
         </div>
-        <p className="display text-center text-sm uppercase tracking-[0.35em] text-accent" role="status">{status}</p>
+        <p className="status" data-state={state} role="status">{status}</p>
 
         {messages.length > 0 && (
           <button className="clear" onClick={() => send('clear')}>Clear chat</button>
@@ -327,10 +344,8 @@ export default function App() {
         </form>
       </main>
 
-      <aside className="column hidden lg:flex">
-        <LinkPanel {...panelProps} />
-        <MemoryPanel {...panelProps} />
-      </aside>
+
+      {signal && <Decoder message={signal} rain={rain} animate={motion} onClose={() => setSignal(null)} />}
 
       {booting && (
         <Boot settings={settings} firstRun={firstRun} animate={motion} onSave={(patch) => setSettings({ ...settings, ...patch })} onDone={() => {

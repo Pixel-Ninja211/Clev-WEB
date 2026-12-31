@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Settings } from '../lib/store';
+import { redirectUri } from '../lib/spotify';
 
 export default function SettingsDialog({ settings, onSave, onClose }: { settings: Settings; onSave: (s: Settings) => void; onClose: () => void }) {
   const [draft, setDraft] = useState(settings);
@@ -7,11 +8,11 @@ export default function SettingsDialog({ settings, onSave, onClose }: { settings
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
 
-  const field = (key: 'userName' | 'geminiKey' | 'model' | 'elevenKey' | 'voiceId', label: string, secret = false, placeholder = '') => (
+  const field = (key: 'userName' | 'geminiKey' | 'model' | 'elevenKey' | 'voiceId' | 'spotifyClientId' | 'discordWebhook', label: string, secret = false, placeholder = '') => (
     <label className="block space-y-1">
       <span className="muted">{label}</span>
       <input className="field" type={secret && !reveal ? 'password' : 'text'} autoComplete="off" spellCheck={false} placeholder={placeholder}
-        value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
+        value={draft[key] ?? ''} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
     </label>
   );
 
@@ -45,6 +46,16 @@ export default function SettingsDialog({ settings, onSave, onClose }: { settings
               {field('voiceId', 'ElevenLabs voice ID')}
             </div>
           </details>
+        </fieldset>
+
+        <fieldset>
+          <legend>Connections</legend>
+          {field('spotifyClientId', 'Spotify Client ID', false, 'from developer.spotify.com')}
+          <p className="muted break-all">
+            <a className="underline" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Create a Spotify app ↗</a> and add this Redirect URI: <code className="select-all">{redirectUri()}</code>
+          </p>
+          {field('discordWebhook', 'Discord channel webhook URL', true, 'https://discord.com/api/webhooks/…')}
+          <p className="muted">In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy URL.</p>
         </fieldset>
 
         <fieldset>
