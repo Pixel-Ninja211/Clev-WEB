@@ -11,6 +11,9 @@
 :root[data-theme='neon'] { --accent: 255 62 88; --on-accent: #000; }
 :root[data-theme='gold'] { --accent: 255 178 72; --on-accent: #000; }
 :root[data-theme='cyan'] { --accent: 70 205 245; --on-accent: #000; }
+/* Matrix and Night City let their backdrops show through the panels. */
+:root[data-theme='matrix'] { --accent: 65 255 130; --on-accent: #000; --bg: #000; --surface: rgb(2 12 6 / .84); --raised: #06170d; --line: #12351f; --text: #d9ffe6; --dim: #6fa883; }
+:root[data-theme='night'] { --accent: 252 232 30; --on-accent: #000; --bg: #0a0614; --surface: rgb(16 9 30 / .6); --raised: #1b1030; --line: #35235a; --dim: #a193c4; }
 
 body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 /* A faint pixel grid that fades out towards the bottom. */
@@ -143,6 +146,35 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .dots i { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: rgb(var(--accent)); animation: blink 1s infinite; }
 .dots i:nth-child(2) { animation-delay: .15s; }
 .dots i:nth-child(3) { animation-delay: .3s; }
+
+/* ---------- References ---------- */
+.rain-back, .skyline { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+.rain-back { opacity: .4; }
+.rain-full, .rain-boot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rain-boot { opacity: .2; }
+.boot-welcome > span, .boot-welcome > strong { position: relative; }
+.boot-welcome > .boot-brand { position: absolute; }
+.boot-cipher { margin-top: 1.2em; font-size: .7em; letter-spacing: .2em; color: #41ff82; white-space: pre-wrap; }
+
+.skyline { height: min(62dvh, 100%); top: auto; }
+.skyline .far rect { fill: #24144a; }
+.skyline .near rect { fill: #0f0821; }
+.skyline rect.light { fill: #35e0ff; opacity: .75; }
+.skyline rect.light.hot { fill: #ff3ea5; }
+.skyline rect.edge { fill: #ff3ea5; }
+.skyline .sign { font: 700 30px Rajdhani, sans-serif; letter-spacing: 6px; text-anchor: middle; fill: #35e0ff; filter: drop-shadow(0 0 8px #35e0ff); }
+.skyline .sign.hot { fill: #ff3ea5; filter: drop-shadow(0 0 8px #ff3ea5); }
+
+.decoder { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: #000; color: #d9ffe6; font-family: 'Roboto Mono', ui-monospace, monospace; }
+.decoder[open] { display: grid; place-items: safe center; animation: fade .5s ease both; }
+.decoder-box { position: relative; width: min(46rem, 100%); padding: 1.25rem; text-align: center; background: rgb(0 8 3 / .92); border: 1px solid #1c5c34; }
+.decoder-label { font-size: .75rem; color: #6fa883; }
+.decoder-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: 1rem 0; }
+.decoder-grid span { display: flex; flex-direction: column; padding: .25rem .4rem; border: 1px solid #12351f; color: #41ff82; }
+.decoder-grid small { font-size: .65rem; opacity: .7; }
+.decoder-grid b { font-size: 1.25rem; font-weight: 500; }
+.decoder-grid .solved { background: #06170d; color: #fff; }
+.decoder-message { margin-bottom: 1rem; font-size: clamp(1rem, 4vw, 1.6rem); color: #41ff82; overflow-wrap: anywhere; }
 
 /* ---------- Motion ---------- */
 @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
